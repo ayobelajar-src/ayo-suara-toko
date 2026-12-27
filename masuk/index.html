@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AYO Belajar</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#F3F3F6;color:#231C20;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:420px;padding:24px;text-align:center}
+  h1{font-size:24px;margin:0 0 8px;color:#8E1630}
+  p{margin:0 0 20px}
+  a{display:block;margin:12px 0;padding:14px 20px;border-radius:14px;background:#ED3C44;color:#fff;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<main id="m"><h1>AYO Belajar</h1><p>Membuka aplikasi…</p></main>
+<script>
+/* PINTU MASUK. SRC selalu memakai alamat halaman ini, jadi alamat aplikasi boleh berganti tanpa membagikan link baru.
+   Isi `link` dengan alamat web app area (berakhiran /exec). Untuk menutup sementara, isi `tutup` dengan pesan.
+   Link untuk SRC: alamat halaman ini + ?a=KODE, misalnya …/masuk/?a=SDA */
+const AREA = {
+  SDA: { nama: 'Sidoarjo', link: 'https://script.google.com/macros/s/AKfycbxLkI7_c3mYlMVgvj50hmSLLu8MME8YqBhpsmZvcAOES3cY_lptQDR0FxLdwvElw2rY/exec', tutup: '' }
+};
+(function () {
+  const OK = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[A-Za-z0-9_-]+\/exec$/;
+  const m = document.getElementById('m'), code = (new URLSearchParams(location.search).get('a') || '').toUpperCase();
+  const say = (text, links) => {
+    m.querySelector('p').textContent = text;
+    (links || []).forEach(l => { const a = document.createElement('a'); a.href = l[1]; a.textContent = l[0]; m.appendChild(a); });
+  };
+  const area = Object.prototype.hasOwnProperty.call(AREA, code) ? AREA[code] : null;
+  if (!area) return say('Pilih area tokomu.', Object.keys(AREA).map(k => [AREA[k].nama, '?a=' + encodeURIComponent(k)]));
+  if (area.tutup) return say(area.tutup);
+  if (!OK.test(area.link)) return say('Aplikasi area ini belum dibuka. Hubungi admin area.');
+  say('Membuka aplikasi… Kalau tidak terbuka sendiri, tekan tombol ini.', [['Buka AYO Belajar', area.link]]);
+  location.replace(area.link);
+})();
+</script>
+</body>
+</html>
