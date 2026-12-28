@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#8E1630">
   <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <!-- Halaman ini hanya boleh memuat huruf dari Google dan hanya boleh mengirim data ke Apps Script. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
   <title>Suara Toko | AYO Belajar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -142,6 +145,11 @@
 
   <script>
   'use strict';
+  /* WAJIB DIISI. Tempel alamat aplikasi tiap area (berakhiran /exec). Rekaman suara hanya dikirim ke alamat di daftar ini,
+     jadi link palsu dari orang lain tidak bisa mengambil suara SRC. Untuk dua area, tulis dua alamat dan pisahkan dengan koma. */
+  const ALAMAT_APP = [
+    'https://script.google.com/macros/s/AKfycbxLkI7_c3mYlMVgvj50hmSLLu8MME8YqBhpsmZvcAOES3cY_lptQDR0FxLdwvElw2rY/exec'
+  ];
   /* AYO Belajar — Suara Toko recorder. Hosted outside Apps Script so the browser can grant microphone access. */
   const $ = id => document.getElementById(id);
   const ICONS = {
@@ -156,16 +164,20 @@
   const S = { ticket: '', api: '', data: null, index: 0, done: {}, mode: 'idle', tts: 'speechSynthesis' in window, finished: false, picks: [], queue: [], sending: null };
 
   /* ---------- setup: ticket + API address from the link ---------- */
-  const API_OK = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+\/|macros\/)s\/[A-Za-z0-9_-]+\/(exec|dev)$/;
+  const API_OK = /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/([A-Za-z0-9_-]+)\/exec$/;
+  const appId = url => (API_OK.exec(String(url || '').trim()) || [])[1] || '';
+  const ALLOWED = ALAMAT_APP.map(appId).filter(Boolean);
   (function readLink() {
-    const p = new URLSearchParams(location.search);
+    /* The ticket travels after the # sign, which browsers never send to the web server. The older ?t= form still works. */
+    const hash = new URLSearchParams(location.hash.slice(1)), query = new URLSearchParams(location.search), p = hash.get('t') ? hash : query;
     let ticket = p.get('t') || '', api = p.get('api') || '';
     try {
       if (ticket) { sessionStorage.setItem('ayo_voice', JSON.stringify({ ticket, api })); history.replaceState(null, '', location.pathname); }
       else { const saved = JSON.parse(sessionStorage.getItem('ayo_voice') || '{}'); ticket = saved.ticket || ''; api = saved.api || ''; }
     } catch (e) {}
     S.ticket = /^[a-f0-9]{40}$/i.test(ticket) ? ticket : '';
-    S.api = API_OK.test(api) ? api : '';
+    S.api = ALLOWED.indexOf(appId(api)) >= 0 ? api : '';
+    S.refused = !S.api && !!appId(api);
   })();
 
   /* ---------- sounds, the same as in the app (made in the browser, no files) ---------- */
@@ -512,6 +524,8 @@
 
   /* ---------- start ---------- */
   (async function start() {
+    if (window.top !== window.self) { fatal('Halaman perekam tidak boleh dibuka di dalam halaman lain.'); return; }
+    if (S.refused) { fatal(ALLOWED.length ? 'Link ini bukan dari aplikasi AYO Belajar areamu, jadi perekam tidak dibuka. Jangan merekam lewat link ini.' : 'Perekam belum disiapkan. Admin: isi ALAMAT_APP di halaman ayo-suara-toko dengan alamat /exec aplikasi.'); return; }
     if (!S.ticket || !S.api) { fatal('Link perekam tidak lengkap atau sudah dipakai di tab lain.'); return; }
     try {
       busy(true, 'Menyiapkan Suara Toko…');
